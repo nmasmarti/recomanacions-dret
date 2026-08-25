@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ca" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organigrama de Recomanacions - Grau en Dret</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .node-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .node-card:hover {
+            transform: translateY(-2px);
+        }
+        .connection-line {
+            transition: stroke 0.3s ease, stroke-width 0.3s ease;
+        }
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col text-slate-800 antialiased overflow-x-hidden">
+
+    <!-- HEADER -->
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-blue-500/30">
+                        <i class="fa-solid fa-scale-balanced"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold tracking-tight text-white flex items-center gap-2">
+                            Grau en Dret <span class="text-xs bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2 py-0.5 rounded-full font-medium">Pla d'Estudis</span>
+                        </h1>
+                        <p class="text-xs text-slate-400">Organigrama interactiu i recomanacions de matrícula per assignatures</p>
+                    </div>
+                </div>
+
+                <!-- CONTROLS & SEARCH -->
+                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                    <div class="relative flex-1 sm:w-64">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                        <input type="text" id="search-input" placeholder="Buscar assignatura..." 
+                            class="w-full pl-9 pr-4 py-1.5 text-sm bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+
+                    <select id="branch-filter" class="px-3 py-1.5 text-sm bg-slate-800 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">Totes les àrees</option>
+                        <option value="const">Dret Constitucional</option>
+                        <option value="civil">Dret Civil</option>
+                        <option value="penal">Dret Penal</option>
+                        <option value="adm">Dret Administratiu</option>
+                        <option value="financier">Dret Financer</option>
+                        <option value="processal">Dret Processal</option>
+                        <option value="internacional">Internacional / Europeu</option>
+                        <option value="general">Teoria / Altres</option>
+                    </select>
+
+                    <div class="flex bg-slate-800 p-1 rounded-lg border border-slate-700 text-xs font-medium">
+                        <button id="btn-view-tree" class="px-3 py-1 rounded-md bg-blue-600 text-white shadow-sm transition-all" onclick="switchView('tree')">
+                            <i class="fa-solid fa-sitemap mr-1"></i> Organigrama
+                        </button>
+                        <button id="btn-view-planner" class="px-3 py-1 rounded-md text-slate-400 hover:text-white transition-all" onclick="switchView('planner')">
+                            <i class="fa-solid fa-list-check mr-1"></i> Planificador
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
+
+        <!-- LEGEND & INFO BAR -->
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4 text-xs text-slate-600">
+            <div class="flex flex-wrap items-center gap-4">
+                <span class="font-semibold text-slate-700 flex items-center gap-1">
+                    <i class="fa-solid fa-circle-info text-blue-500"></i> Llegenda de connexions:
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span> Requisits prèvis requerits
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> Assignatures que desbloqueja
+                </span>
+                <span class="inline-flex items-center gap-1.5">
+                    <span class="w-3 h-3 rounded-full bg-blue-500 inline-block"></span> Seleccionada
+                </span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="resetSelection()" class="text-slate-500 hover:text-slate-800 font-medium px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 transition-colors">
+                    <i class="fa-solid fa-rotate-left mr-1"></i> Netejar selecció
+                </button>
+            </div>
+        </div>
+
+        <!-- VIEW 1: ORGANIGRAMA PER CURSOS (TREE VIEW) -->
+        <div id="view-tree" class="relative flex-1">
+            <!-- SVG CONNECTIONS OVERLAY -->
+            <svg id="svg-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-10" style="min-height: 800px;"></svg>
+
+            <!-- COLUMNS MATRIX -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 relative z-20">
+                
+                <!-- COLUMN 1: 1r Curs -->
+                <div class="flex flex-col gap-3">
+                    <div class="bg-slate-800 text-white p-3 rounded-xl font-semibold text-sm flex justify-between items-center shadow-sm">
+                        <span><i class="fa-solid fa-1 mr-2 text-blue-400"></i> Assignatures Prèvies / 1r Curs</span>
+                        <span class="bg-slate-700 text-slate-300 text-xs px-2 py-0.5 rounded-full" id="count-1r">0</span>
+                    </div>
+                    <div id="col-1r" class="flex flex-col gap-3 min-h-[500px]"></div>
+                </div>
+
+                <!-- COLUMN 2: 2n Curs -->
+                <div class="flex flex-col gap-3">
+                    <div class="bg-slate-800 text-white p-3 rounded-xl font-semibold text-sm flex justify-between items-center shadow-sm">
+                        <span><i class="fa-solid fa-2 mr-2 text-indigo-400"></i> Assignatures de 2n Curs</span>
+                        <span class="bg-slate-700 text-slate-300 text-xs px-2 py-0.5 rounded-full" id="count-2n">0</span>
+                    </div>
+                    <div id="col-2n" class="flex flex-col gap-3 min-h-[500px]"></div>
+                </div>
+
+                <!-- COLUMN 3: 3r Curs -->
+                <div class="flex flex-col gap-3">
+                    <div class="bg-slate-800 text-white p-3 rounded-xl font-semibold text-sm flex justify-between items-center shadow-sm">
+                        <span><i class="fa-solid fa-3 mr-2 text-violet-400"></i> Assignatures de 3r Curs</span>
+                        <span class="bg-slate-700 text-slate-300 text-xs px-2 py-0.5 rounded-full" id="count-3r">0</span>
+                    </div>
+                    <div id="col-3r" class="flex flex-col gap-3 min-h-[500px]"></div>
+                </div>
+
+                <!-- COLUMN 4: Optatives -->
+                <div class="flex flex-col gap-3">
+                    <div class="bg-slate-800 text-white p-3 rounded-xl font-semibold text-sm flex justify-between items-center shadow-sm">
+                        <span><i class="fa-solid fa-star mr-2 text-amber-400"></i> Assignatures Optatives</span>
+                        <span class="bg-slate-700 text-slate-300 text-xs px-2 py-0.5 rounded-full" id="count-opt">0</span>
+                    </div>
+                    <div id="col-opt" class="flex flex-col gap-3 min-h-[500px]"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: PLANIFICADOR DE MATRÍCULA -->
+        <div id="view-planner" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- LEFT: CHECKLIST OF PASSED SUBJECTS -->
+            <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+                <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+                    <div>
+                        <h2 class="font-bold text-slate-800 text-base">Assignatures Superades / Aprovades</h2>
+                        <p class="text-xs text-slate-500">Marca les assignatures que ja has cursat amb èxit per calcular les teves opcions de matrícula.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="selectAllPlanner(true)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded font-medium transition-colors">Marcar totes</button>
+                        <button onclick="selectAllPlanner(false)" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-2.5 py-1 rounded font-medium transition-colors">Desmarcar totes</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar" id="planner-checklist">
+                    <!-- Dynamic Checklist -->
+                </div>
+            </div>
+
+            <!-- RIGHT: MATRICULA RECOMMENDATIONS & ELIGIBILITY -->
+            <div class="bg-slate-900 text-white rounded-xl p-5 shadow-md flex flex-col gap-4">
+                <div>
+                    <h2 class="font-bold text-lg text-white flex items-center gap-2">
+                        <i class="fa-solid fa-graduation-cap text-blue-400"></i> Diagnòstic de Matrícula
+                    </h2>
+                    <p class="text-xs text-slate-400 mt-1">Assignatures recomanades a les quals et pots matricular directament:</p>
+                </div>
+
+                <div id="planner-results" class="flex-1 flex flex-col gap-3 overflow-y-auto max-h-[500px] pr-1 custom-scrollbar">
+                    <!-- Dynamic Recommendations -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- SUBJECT DETAIL MODAL -->
+    <div id="detail-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 flex flex-col gap-4 animate-in fade-in zoom-in duration-150">
+            <div class="flex justify-between items-start">
+                <div>
+                    <span id="modal-branch-tag" class="text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider bg-slate-100 text-slate-700"></span>
+                    <h3 id="modal-title" class="text-lg font-bold text-slate-900 mt-2"></h3>
+                    <p id="modal-year" class="text-xs font-semibold text-slate-500"></p>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100 transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="text-sm text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-100" id="modal-desc"></div>
+
+            <div class="flex flex-col gap-3">
+                <div>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Requisits Prèvis Recomanats:</h4>
+                    <div id="modal-reqs" class="flex flex-wrap gap-1.5 text-xs"></div>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Assignatures que permet cursar posteriorment:</h4>
+                    <div id="modal-unlocks" class="flex flex-wrap gap-1.5 text-xs"></div>
+                </div>
+            </div>
+
+            <div class="pt-2 border-t border-slate-100 flex justify-end">
+                <button onclick="closeModal()" class="px-4 py-2 bg-slate-900 text-white rounded-xl text-sm font-semibold hover:bg-slate-800 transition-colors">
+                    Tancar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Database of Subjects and Recommendations based on official PDF requirements
+        const subjectsData = [
+            // --- 1r Curs (Assignatures de Fonament / Previs) ---
+            { id: "P_CONST", name: "Principis i Institucions Constitucionals", year: "1r", type: "base", branch: "const", desc: "Assignatura bàsica de Dret Constitucional." },
+            { id: "P_DRETS", name: "Sistema de Drets i Llibertats", year: "1r", type: "base", branch: "const", desc: "Marc fonamental dels drets i garanties constitucionalment protegits." },
+            { id: "P_PENAL_BASE", name: "Fonaments del Dret Penal i Teoria del Delicte", year: "1r", type: "base", branch: "penal", desc: "Bases del dret penal general i estructura de la responsabilitat penal." },
+            { id: "P_CIVIL_PERS", name: "Dret Civil de la Persona", year: "1r", type: "base", branch: "civil", desc: "Introducció al dret civil, persona física i capacitat jurídica." },
+            { id: "P_ROMA", name: "Dret Romà", year: "1r", type: "base", branch: "civil", desc: "Bases històriques i institucions romanístiques del dret privat." },
+            { id: "P_FONAMENTS", name: "Fonaments del Dret", year: "1r", type: "base", branch: "general", desc: "Teoria general del dret, fonts del dret i sociologia jurídica." },
+            { id: "P_EXEC_PENAL", name: "Execució Penal", year: "1r", type: "base", branch: "penal", desc: "Sistema penitenciari i execució de penes." },
+
+            // --- 2n Curs ---
+            { id: "A2_ORG_TERR", name: "Organització Territorial de l'Estat", year: "2n", type: "2n", branch: "const", reqs: ["P_CONST"], desc: "Estructura autonòmica i local de l'Estat." },
+            { id: "A2_DRETS_INT_PUB", name: "Dret Internacional Públic", year: "2n", type: "2n", branch: "internacional", reqs: [], desc: "Orde jurídic internacional i relacions entre Estats." },
+            { id: "A2_OBLIG_CONTR", name: "Dret d'Obligacions i Contractes", year: "2n", type: "2n", branch: "civil", reqs: ["P_CIVIL_PERS"], desc: "Teoria general de l'obligació i negoci jurídic contractual." },
+            { id: "A2_PENES_DELICTES", name: "Penes i Delictes", year: "2n", type: "2n", branch: "penal", reqs: ["P_PENAL_BASE"], desc: "Part especial del dret penal i tipologies delictives." },
+            { id: "A2_FINANCIER", name: "Dret Financer i Tributari", year: "2n", type: "2n", branch: "financier", reqs: [], desc: "Ingressos i despeses públiques, principis de la tributació." },
+            { id: "A2_PROC_CIVIL", name: "Dret Processal Civil", year: "2n", type: "2n", branch: "processal", reqs: [], desc: "Garanties processals i procediments en la jurisdicció civil." },
+            { id: "A2_ADM_FONAMENTS", name: "Fonaments del Dret Administratiu", year: "2n", type: "2n", branch: "adm", reqs: ["P_CONST", "P_DRETS"], desc: "Bases de la posició jurídica de l'Administració i del ciutadà." },
+            { id: "A2_COMUNITARI", name: "Institucions de Dret Comunitari Europeu", year: "2n", type: "2n", branch: "internacional", reqs: [], desc: "Arquitectura institucional i jurídica de la Unió Europea." },
+
+            // --- 3r Curs ---
+            { id: "A3_CONTRACTACIÓ_ADM", name: "Contractació i Activitat de l'Administració", year: "3r", type: "3r", branch: "adm", reqs: ["A2_ADM_FONAMENTS", "A2_COMUNITARI"], desc: "Contractes públics i activitat administrativa de servei públic." },
+            { id: "A3_EMPRESA_MERCAT", name: "Dret de l'Empresa i del Mercat", year: "3r", type: "3r", branch: "civil", reqs: [], desc: "Bases del dret mercantil, estatut de l'empresari i competència." },
+            { id: "A3_DRETS_REALS", name: "Drets Reals", year: "3r", type: "3r", branch: "civil", reqs: ["P_ROMA", "P_CIVIL_PERS", "A2_OBLIG_CONTR"], desc: "Propietat, possessions i drets reals sobre cosa aliena." },
+            { id: "A3_PROC_TRIB", name: "Procediments i Sistema Tributari", year: "3r", type: "3r", branch: "financier", reqs: ["A2_FINANCIER"], desc: "Gestió, inspecció, recaptació i tipus d'impostos." },
+            { id: "A3_BENS_URBA", name: "Béns Públics i Urbanisme", year: "3r", type: "3r", branch: "adm", reqs: [], desc: "Règim de béns de domini públic i dret de l'urbanisme." },
+            { id: "A3_PROC_PENAL", name: "Dret Processal Penal", year: "3r", type: "3r", branch: "processal", reqs: ["A2_PROC_CIVIL", "P_EXEC_PENAL", "A2_PENES_DELICTES"], desc: "Progrés i procediments de la jurisdicció penal." },
+            { id: "A3_SOCIETATS", name: "Dret de Societats", year: "3r", type: "3r", branch: "civil", reqs: [], desc: "Règim jurídic de les societats mercantils i de capital." },
+            { id: "A3_TREBALL_SS", name: "Dret del Treball i de la Seguretat Social", year: "3r", type: "3r", branch: "general", reqs: [], desc: "Relacions laborals individuals, col·lectives i Seguretat Social." },
+
+            // --- Optatives (Actualitzades segons últim requeriment) ---
+            { id: "OPT_RESOL_CONF", name: "Mitjans Alternatius de Resolució de Conflictes", year: "Optativa", type: "optativa", branch: "processal", reqs: ["A2_PROC_CIVIL", "P_CIVIL_PERS"], desc: "Arbitratge, mediació i conciliació." },
+            { id: "OPT_TRIB_EMP", name: "Tributació Empresarial", year: "Optativa", type: "optativa", branch: "financier", reqs: ["A2_FINANCIER", "A3_PROC_TRIB"], desc: "Imposició directa i indirecta sobre l'empresa." },
+            { id: "OPT_CIRCULACIO", name: "Dret Comunitari de Lliure Circulació", year: "Optativa", type: "optativa", branch: "internacional", reqs: [], desc: "Llibertats fonamentals del mercat interior de la UE." },
+            { id: "OPT_CONST_COMP", name: "Dret Constitucional Comparat i Europeu", year: "Optativa", type: "optativa", branch: "const", reqs: ["P_CONST", "A2_ORG_TERR", "P_DRETS"], desc: "Sistemes constitucionals comparats i marc europeu." },
+            { id: "OPT_ELECTORAL", name: "Dret Electoral i Parlamentari", year: "Optativa", type: "optativa", branch: "const", reqs: ["P_CONST", "A2_ORG_TERR"], desc: "Sistemes electorals, procediments i dret parlamentari." },
+            { id: "OPT_DANYS", name: "Dret de Danys", year: "Optativa", type: "optativa", branch: "civil", reqs: ["A2_OBLIG_CONTR"], desc: "Responsabilitat civil extracontractual." },
+            { id: "OPT_MENORS", name: "Dret de Menors", year: "Optativa", type: "optativa", branch: "penal", reqs: ["P_PENAL_BASE", "A2_PENES_DELICTES", "A3_PROC_PENAL"], desc: "Justícia de menors i protecció jurídica del menor." },
+            { id: "OPT_PROP_INT", name: "Dret de la Propietat Intel·lectual", year: "Optativa", type: "optativa", branch: "civil", reqs: [], desc: "Drets d'autor i propietat industrial." },
+            { id: "OPT_TRIB_LOCAL", name: "Dret i Tributació Local", year: "Optativa", type: "optativa", branch: "financier", reqs: ["P_CONST", "A2_ORG_TERR", "A2_ADM_FONAMENTS", "A2_FINANCIER"], desc: "Hisendes locals i finançament dels municipis." },
+            { id: "OPT_GARANTIES", name: "Drets Fonamentals i Garanties", year: "Optativa", type: "optativa", branch: "const", reqs: ["P_DRETS"], desc: "Garanties nacionals i internacionals dels drets humans." },
+            { id: "OPT_ORG_INT", name: "Organitzacions Internacionals", year: "Optativa", type: "optativa", branch: "internacional", reqs: ["A2_DRETS_INT_PUB"], desc: "Estructura i competències de les Nacions Unides i altres ens." },
+            { id: "OPT_ACTUALITAT_PUB", name: "Qüestions d'Actualitat Jurídica de Dret Públic", year: "Optativa", type: "optativa", branch: "adm", reqs: [], desc: "Debats contemporanis en dret públic." },
+            { id: "OPT_SOCIOLOGIA", name: "Sociologia del Dret", year: "Optativa", type: "optativa", branch: "general", reqs: ["P_FONAMENTS"], desc: "Anàlisi sociològica de les institucions jurídiques." }
+        ];
+
+        // Branch Colors & Names Config
+        const branchConfig = {
+            const: { name: "Constitucional", bg: "bg-blue-100", border: "border-blue-400", text: "text-blue-800", badge: "bg-blue-600 text-white", hex: "#3b82f6" },
+            civil: { name: "Civil", bg: "bg-amber-100", border: "border-amber-400", text: "text-amber-800", badge: "bg-amber-600 text-white", hex: "#f59e0b" },
+            penal: { name: "Penal", bg: "bg-rose-100", border: "border-rose-400", text: "text-rose-800", badge: "bg-rose-600 text-white", hex: "#f43f5e" },
+            adm: { name: "Administratiu", bg: "bg-emerald-100", border: "border-emerald-400", text: "text-emerald-800", badge: "bg-emerald-600 text-white", hex: "#10b981" },
+            financier: { name: "Financer", bg: "bg-purple-100", border: "border-purple-400", text: "text-purple-800", badge: "bg-purple-600 text-white", hex: "#a855f7" },
+            processal: { name: "Processal", bg: "bg-indigo-100", border: "border-indigo-400", text: "text-indigo-800", badge: "bg-indigo-600 text-white", hex: "#6366f1" },
+            internacional: { name: "Internacional", bg: "bg-cyan-100", border: "border-cyan-400", text: "text-cyan-800", badge: "bg-cyan-600 text-white", hex: "#06b6d4" },
+            general: { name: "Teoria / Altres", bg: "bg-slate-100", border: "border-slate-400", text: "text-slate-800", badge: "bg-slate-600 text-white", hex: "#64748b" }
+        };
+
+        // State Variables
+        let selectedSubjectId = null;
+        let passedSubjects = new Set();
+        let currentFilterBranch = "ALL";
+        let currentSearchQuery = "";
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTreeNodes();
+            initPlannerChecklist();
+            setupEventListeners();
+            window.addEventListener('resize', updateSvgLines);
+        });
+
+        // Get Subject Object by ID
+        function getSubject(id) {
+            return subjectsData.find(s => s.id === id);
+        }
+
+        // Get Subjects that require this subject (downstream)
+        function getUnlockedSubjects(id) {
+            return subjectsData.filter(s => s.reqs && s.reqs.includes(id));
+        }
+
+        // Render Column Nodes
+        function renderTreeNodes() {
+            const cols = {
+                "1r": document.getElementById('col-1r'),
+                "2n": document.getElementById('col-2n'),
+                "3r": document.getElementById('col-3r'),
+                "Optativa": document.getElementById('col-opt')
+            };
+
+            const counts = { "1r": 0, "2n": 0, "3r": 0, "Optativa": 0 };
+
+            // Clear columns
+            Object.values(cols).forEach(c => c.innerHTML = '');
+
+            subjectsData.forEach(sub => {
+                const branch = branchConfig[sub.branch] || branchConfig.general;
+                const matchesBranch = currentFilterBranch === "ALL" || sub.branch === currentFilterBranch;
+                const matchesSearch = sub.name.toLowerCase().includes(currentSearchQuery.toLowerCase());
+
+                if (!matchesBranch || !matchesSearch) return;
+
+                counts[sub.year]++;
+
+                const isSelected = selectedSubjectId === sub.id;
+                const isReq = selectedSubjectId && getSubject(selectedSubjectId)?.reqs?.includes(sub.id);
+                const isUnlocked = selectedSubjectId && sub.reqs?.includes(selectedSubjectId);
+
+                let cardClasses = `node-card p-3.5 rounded-xl border border-slate-200 bg-white shadow-sm cursor-pointer relative flex flex-col justify-between gap-2.5`;
+                
+                if (isSelected) {
+                    cardClasses += ` ring-2 ring-blue-500 border-blue-500 shadow-md bg-blue-50/30`;
+                } else if (isReq) {
+                    cardClasses += ` ring-2 ring-rose-500 border-rose-500 bg-rose-50/40`;
+                } else if (isUnlocked) {
+                    cardClasses += ` ring-2 ring-emerald-500 border-emerald-500 bg-emerald-50/40`;
+                }
+
+                const nodeEl = document.createElement('div');
+                nodeEl.className = cardClasses;
+                nodeEl.dataset.id = sub.id;
+                nodeEl.onclick = (e) => handleNodeClick(sub.id, e);
+
+                const reqBadge = sub.reqs && sub.reqs.length > 0
+                    ? `<span class="text-[10px] font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md"><i class="fa-solid fa-link text-slate-400 mr-1"></i>${sub.reqs.length} req.</span>`
+                    : `<span class="text-[10px] font-medium text-slate-400 bg-slate-50 px-2 py-0.5 rounded-md">Sense req.</span>`;
+
+                nodeEl.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between gap-1 mb-1">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded ${branch.badge}">${branch.name}</span>
+                            ${reqBadge}
+                        </div>
+                        <h4 class="font-semibold text-slate-800 text-xs leading-snug mt-1">${sub.name}</h4>
+                    </div>
+                    <div class="flex items-center justify-between pt-1 border-t border-slate-100 text-[10px] text-slate-400">
+                        <span>${sub.year} Curs</span>
+                        <button onclick="openModal('${sub.id}'); event.stopPropagation();" class="text-slate-400 hover:text-blue-600 transition-colors">
+                            <i class="fa-solid fa-circle-info text-sm"></i>
+                        </button>
+                    </div>
+                `;
+
+                if (cols[sub.year]) {
+                    cols[sub.year].appendChild(nodeEl);
+                }
+            });
+
+            // Update Counters
+            document.getElementById('count-1r').textContent = counts["1r"];
+            document.getElementById('count-2n').textContent = counts["2n"];
+            document.getElementById('count-3r').textContent = counts["3r"];
+            document.getElementById('count-opt').textContent = counts["Optativa"];
+
+            setTimeout(updateSvgLines, 50);
+        }
+
+        // Node Click Selection logic
+        function handleNodeClick(id, event) {
+            if (selectedSubjectId === id) {
+                selectedSubjectId = null;
+            } else {
+                selectedSubjectId = id;
+            }
+            renderTreeNodes();
+        }
+
+        function resetSelection() {
+            selectedSubjectId = null;
+            currentSearchQuery = "";
+            currentFilterBranch = "ALL";
+            document.getElementById('search-input').value = "";
+            document.getElementById('branch-filter').value = "ALL";
+            renderTreeNodes();
+        }
+
+        // Draw SVG lines between dependencies
+        function updateSvgLines() {
+            const svg = document.getElementById('svg-canvas');
+            if (!svg) return;
+            svg.innerHTML = '';
+
+            if (!selectedSubjectId) return;
+
+            const selectedEl = document.querySelector(`[data-id="${selectedSubjectId}"]`);
+            if (!selectedEl) return;
+
+            const targetSub = getSubject(selectedSubjectId);
+            const containerRect = svg.getBoundingClientRect();
+
+            const getCenter = (el) => {
+                const r = el.getBoundingClientRect();
+                return {
+                    x: r.left - containerRect.left + r.width / 2,
+                    y: r.top - containerRect.top + r.height / 2,
+                    left: r.left - containerRect.left,
+                    right: r.right - containerRect.left
+                };
+            };
+
+            const selPos = getCenter(selectedEl);
+
+            // 1. Draw lines from Prerequisites (Red) to Selected
+            if (targetSub.reqs) {
+                targetSub.reqs.forEach(reqId => {
+                    const reqEl = document.querySelector(`[data-id="${reqId}"]`);
+                    if (reqEl) {
+                        const reqPos = getCenter(reqEl);
+                        drawBezierCurve(svg, reqPos.right, reqPos.y, selPos.left, selPos.y, '#f43f5e', 3);
+                    }
+                });
+            }
+
+            // 2. Draw lines from Selected to Unlocked Subjects (Green)
+            const unlocked = getUnlockedSubjects(selectedSubjectId);
+            unlocked.forEach(unl => {
+                const unlEl = document.querySelector(`[data-id="${unl.id}"]`);
+                if (unlEl) {
+                    const unlPos = getCenter(unlEl);
+                    drawBezierCurve(svg, selPos.right, selPos.y, unlPos.left, unlPos.y, '#10b981', 3);
+                }
+            });
+        }
+
+        function drawBezierCurve(svg, x1, y1, x2, y2, strokeColor, strokeWidth) {
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            const dx = Math.abs(x2 - x1) * 0.5;
+            const d = `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
+            path.setAttribute('d', d);
+            path.setAttribute('stroke', strokeColor);
+            path.setAttribute('stroke-width', strokeWidth);
+            path.setAttribute('fill', 'none');
+            path.setAttribute('stroke-linecap', 'round');
+            path.setAttribute('class', 'connection-line');
+            svg.appendChild(path);
+        }
+
+        // Search & Filter Listeners
+        function setupEventListeners() {
+            document.getElementById('search-input').addEventListener('input', (e) => {
+                currentSearchQuery = e.target.value;
+                renderTreeNodes();
+            });
+
+            document.getElementById('branch-filter').addEventListener('change', (e) => {
+                currentFilterBranch = e.target.value;
+                renderTreeNodes();
+            });
+        }
+
+        // Modal Logic
+        function openModal(id) {
+            const sub = getSubject(id);
+            if (!sub) return;
+
+            const branch = branchConfig[sub.branch] || branchConfig.general;
+            document.getElementById('modal-branch-tag').textContent = branch.name;
+            document.getElementById('modal-branch-tag').className = `text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider ${branch.badge}`;
+            document.getElementById('modal-title').textContent = sub.name;
+            document.getElementById('modal-year').textContent = `${sub.year} Curs`;
+            document.getElementById('modal-desc').textContent = sub.desc || "Sense descripció addicional disponible.";
+
+            // Reqs Container
+            const reqsContainer = document.getElementById('modal-reqs');
+            reqsContainer.innerHTML = '';
+            if (sub.reqs && sub.reqs.length > 0) {
+                sub.reqs.forEach(rId => {
+                    const rSub = getSubject(rId);
+                    const tag = document.createElement('span');
+                    tag.className = 'bg-rose-100 text-rose-800 font-medium px-2 py-1 rounded-md border border-rose-200';
+                    tag.textContent = rSub ? rSub.name : rId;
+                    reqsContainer.appendChild(tag);
+                });
+            } else {
+                reqsContainer.innerHTML = '<span class="text-slate-400 italic">Cap requeriment prèvi.</span>';
+            }
+
+            // Unlocks Container
+            const unlocksContainer = document.getElementById('modal-unlocks');
+            unlocksContainer.innerHTML = '';
+            const unlocked = getUnlockedSubjects(sub.id);
+            if (unlocked.length > 0) {
+                unlocked.forEach(uSub => {
+                    const tag = document.createElement('span');
+                    tag.className = 'bg-emerald-100 text-emerald-800 font-medium px-2 py-1 rounded-md border border-emerald-200';
+                    tag.textContent = uSub.name;
+                    unlocksContainer.appendChild(tag);
+                });
+            } else {
+                unlocksContainer.innerHTML = '<span class="text-slate-400 italic">No és requisit prèvi de cap altra assignatura.</span>';
+            }
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        // View Switching
+        function switchView(viewName) {
+            const viewTree = document.getElementById('view-tree');
+            const viewPlanner = document.getElementById('view-planner');
+            const btnTree = document.getElementById('btn-view-tree');
+            const btnPlanner = document.getElementById('btn-view-planner');
+
+            if (viewName === 'tree') {
+                viewTree.classList.remove('hidden');
+                viewPlanner.classList.add('hidden');
+                btnTree.className = "px-3 py-1 rounded-md bg-blue-600 text-white shadow-sm transition-all";
+                btnPlanner.className = "px-3 py-1 rounded-md text-slate-400 hover:text-white transition-all";
+                setTimeout(updateSvgLines, 50);
+            } else {
+                viewTree.classList.add('hidden');
+                viewPlanner.classList.remove('hidden');
+                btnPlanner.className = "px-3 py-1 rounded-md bg-blue-600 text-white shadow-sm transition-all";
+                btnTree.className = "px-3 py-1 rounded-md text-slate-400 hover:text-white transition-all";
+                updatePlannerResults();
+            }
+        }
+
+        // Planner Checkbox Logic
+        function initPlannerChecklist() {
+            const container = document.getElementById('planner-checklist');
+            container.innerHTML = '';
+
+            subjectsData.forEach(sub => {
+                const item = document.createElement('label');
+                item.className = 'flex items-start gap-3 p-2.5 rounded-lg border border-slate-100 hover:bg-slate-50 cursor-pointer transition-colors';
+                item.innerHTML = `
+                    <input type="checkbox" value="${sub.id}" class="mt-0.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-4 h-4" onchange="togglePassed('${sub.id}')">
+                    <div class="text-xs">
+                        <span class="font-medium text-slate-800">${sub.name}</span>
+                        <span class="block text-[10px] text-slate-400">${sub.year} Curs</span>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        function togglePassed(id) {
+            if (passedSubjects.has(id)) {
+                passedSubjects.delete(id);
+            } else {
+                passedSubjects.add(id);
+            }
+            updatePlannerResults();
+        }
+
+        function selectAllPlanner(shouldSelect) {
+            const checkboxes = document.querySelectorAll('#planner-checklist input[type="checkbox"]');
+            checkboxes.forEach(cb => {
+                cb.checked = shouldSelect;
+                if (shouldSelect) {
+                    passedSubjects.add(cb.value);
+                } else {
+                    passedSubjects.delete(cb.value);
+                }
+            });
+            updatePlannerResults();
+        }
+
+        function updatePlannerResults() {
+            const container = document.getElementById('planner-results');
+            container.innerHTML = '';
+
+            const eligible = subjectsData.filter(sub => {
+                // Not already passed
+                if (passedSubjects.has(sub.id)) return false;
+                // All requirements passed
+                if (!sub.reqs || sub.reqs.length === 0) return true;
+                return sub.reqs.every(reqId => passedSubjects.has(reqId));
+            });
+
+            if (eligible.length === 0) {
+                container.innerHTML = `
+                    <div class="p-6 text-center text-slate-400 text-xs bg-slate-800/50 rounded-xl border border-slate-800">
+                        <i class="fa-solid fa-circle-exclamation text-2xl text-amber-400 mb-2"></i>
+                        <p>No hi ha noves assignatures disponibles o ja les has marcat totes com a superades.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            eligible.forEach(sub => {
+                const branch = branchConfig[sub.branch] || branchConfig.general;
+                const card = document.createElement('div');
+                card.className = 'p-3 rounded-xl bg-slate-800 border border-slate-700 flex justify-between items-center text-xs';
+                card.innerHTML = `
+                    <div>
+                        <span class="text-[9px] font-bold px-1.5 py-0.5 rounded ${branch.badge}">${branch.name}</span>
+                        <h4 class="font-semibold text-white text-xs mt-1">${sub.name}</h4>
+                        <span class="text-[10px] text-slate-400">${sub.year} Curs</span>
+                    </div>
+                    <span class="text-emerald-400 text-xs font-semibold bg-emerald-500/10 px-2 py-1 rounded border border-emerald-500/20">
+                        <i class="fa-solid fa-check mr-1"></i> A punt
+                    </span>
+                `;
+                container.appendChild(card);
+            });
+        }
+    </script>
+</body>
+</html>
